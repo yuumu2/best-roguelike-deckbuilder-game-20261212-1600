@@ -1,7 +1,9 @@
 import { INKS, POSITIONS } from './config.js';
 import { getCard } from './deck.js';
 import { preview } from './battle.js';
-import { box, DARK, DISPLAY, hit, LIGHT, line, MUTED, print, rosette } from './render_fx.js';
+import { box, DARK, DISPLAY, hit, LIGHT, line, MUTED, print, raisedBox, rosette } from './render_fx.js';
+
+const mixInk = { REFLECT: '#c6aff2', REFLUX: '#ffaca4', ERASE: '#a9d69a', OVERLOAD: '#e1d2df' };
 
 function wasp(ctx, x, y) {
   ctx.save();
@@ -65,13 +67,14 @@ export function renderTable(ui, run) {
     const x = 377 + index * 282;
     const aimed = run.target === index;
     const color = INKS[intent.ink];
-    box(ctx, x, 190, 272, 175, aimed ? '#eddbb9' : '#f8ecd5', aimed ? DARK : '#ad9276');
+    raisedBox(ctx, x, 190, 272, 175, aimed ? '#eddbb9' : '#f8ecd5', aimed ? DARK : '#ad9276');
     box(ctx, x, 190, 272, 31, color, null);
     print(ctx, x + 13, 211, POSITIONS[index], 16, LIGHT);
     print(ctx, x + 259, 211, intent.ink, 13, LIGHT, { align: 'right' });
     print(ctx, x + 15, 291, String(intent.value), 62, color, { face: DISPLAY });
     print(ctx, x + 257, 260, intent.mode, 17, DARK, { align: 'right' });
-    print(ctx, x + 257, 287, intent.left + ' LEFT', 15, DARK, { align: 'right' });
+    const flips = aimed && result.mix;
+    print(ctx, x + 257, 287, flips ? '0 LEFT · FLIPS' : intent.left + ' LEFT', 15, DARK, { align: 'right' });
     line(ctx, x + 13, 312, x + 259, 312, '#aa8d74');
     const proof = aimed && result.plate && intent.mode === 'STRIKE';
     const after = result.intent.mode === 'STRIKE' ? result.intent.left + ' LEFT' : result.intent.mode + ' ' + result.intent.value + ' / 0 LEFT';
@@ -80,9 +83,16 @@ export function renderTable(ui, run) {
   });
   const before = battle.intents[run.target];
   const shield = selected.effect === 'shield' ? selected.amount : battle.shield;
-  const plan = result.plate && before.mode === 'STRIKE'
-    ? 'PLAN: PRESS ' + before.value + ' + PLATE ' + result.plate + ' = ' + (before.value + result.plate) + ' → ' + result.intent.mode + ' ' + result.intent.value + ' · SHIELD ' + shield + ' · ' + before.left + ' LEFT'
-    : 'PLAN: ' + selected.rules + '  ·  ' + POSITIONS[run.target] + ' ' + before.mode;
   box(ctx, 42, 397, 1196, 35, DARK, null);
-  print(ctx, 57, 420, plan, 16, LIGHT);
+  if (result.plate && before.mode === 'STRIKE') {
+    const arithmetic = 'PLAN: PRESS ' + before.value + ' + PLATE ' + result.plate + ' = ' + (before.value + result.plate) + ' → ';
+    const payoff = result.intent.mode + ' ' + result.intent.value;
+    const followup = ' · SHIELD ' + shield + ' · ' + before.left + ' LEFT';
+    print(ctx, 57, 420, arithmetic, 16, LIGHT);
+    const payoffX = 57 + ctx.measureText(arithmetic).width;
+    print(ctx, payoffX, 420, payoff, 18, mixInk[result.mix] || LIGHT, { weight: '900' });
+    print(ctx, payoffX + ctx.measureText(payoff).width, 420, followup, 16, LIGHT);
+  } else {
+    print(ctx, 57, 420, 'PLAN: ' + selected.rules + '  ·  ' + POSITIONS[run.target] + ' ' + before.mode, 16, LIGHT);
+  }
 }

@@ -1,12 +1,11 @@
 import { INKS, RULES } from './config.js';
 import { getCard } from './deck.js';
-import { box, button, DARK, DISPLAY, hit, LIGHT, line, MUTED, print, rosette, wrap } from './render_fx.js';
+import { box, button, DARK, DISPLAY, hit, LIGHT, line, MUTED, print, raisedBox, rosette, wrap } from './render_fx.js';
 
 function cardFace(ui, card, x, y, w, h, shortcut, active, large) {
   const { ctx } = ui;
   const color = INKS[card.ink];
-  box(ctx, x + 3, y + 4, w, h, '#30181f55', null);
-  box(ctx, x, y, w, h, active ? '#fff3dc' : '#eee0c6', color);
+  raisedBox(ctx, x, y, w, h, active ? '#fff3dc' : '#eee0c6', color);
   box(ctx, x, y, w, 29, color, null);
   print(ctx, x + 10, y + 20, shortcut + '  /  ' + card.ink, 13, LIGHT);
   print(ctx, x + w - 10, y + 20, card.cost + ' PRESS', 13, LIGHT, { align: 'right' });

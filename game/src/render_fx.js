@@ -26,6 +26,15 @@ export function box(ctx, x, y, w, h, fill, border = DARK) {
     ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
   }
 }
+export function raisedBox(ctx, x, y, w, h, fill, border = DARK) {
+  ctx.save();
+  ctx.shadowColor = '#281f2440';
+  ctx.shadowBlur = 7;
+  ctx.shadowOffsetY = 3;
+  box(ctx, x, y, w, h, fill, null);
+  ctx.restore();
+  box(ctx, x, y, w, h, null, border);
+}
 export function button(ui, x, y, w, h, label, action, disabled = false) {
   const over = !disabled && ui.mouse.x >= x && ui.mouse.x < x + w && ui.mouse.y >= y && ui.mouse.y < y + h;
   box(ui.ctx, x, y, w, h, disabled ? '#cabbab' : over ? '#9b3150' : DARK);
