@@ -1,5 +1,6 @@
 import { RULES } from './config.js';
 import { getCard } from './deck.js';
+import { canResolveEvent } from './events.js';
 import { availableRooms, connects, rooms } from './map.js';
 import { box, button, DARK, DISPLAY, hit, LIGHT, line, MUTED, print, rosette, wrap } from './render_fx.js';
 
@@ -76,7 +77,7 @@ export function renderRoom(ui, run) {
     print(ctx, 130, 223, event.name, 45, DARK, { face: DISPLAY });
     print(ctx, 132, 287, event.text, 17, MUTED);
     print(ctx, 132, 330, event.price + '  →  ' + event.benefit, 21);
-    button(ui, 132, 388, 270, 42, event.action.toUpperCase(), 'event', event.kind === 2 ? run.coin < event.cost : run.hp <= event.cost);
+    button(ui, 132, 388, 270, 42, event.action.toUpperCase(), 'event', !canResolveEvent(run));
   } else {
     print(ctx, 130, 200, 'The drying bench', 42, DARK, { face: DISPLAY });
     print(ctx, 132, 234, 'Upgrade a plate or recover HP.', 17, MUTED);

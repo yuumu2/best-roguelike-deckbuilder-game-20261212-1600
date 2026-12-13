@@ -116,7 +116,7 @@ window.addEventListener('keydown', event => {
   if (event.repeat) return;
   const key = event.key.toLowerCase();
   if (run.screen === 'battle') {
-    if (/^[1-5]$/.test(key)) dispatch('card:' + (Number(key) - 1));
+    if (/^[1-7]$/.test(key)) dispatch('card:' + (Number(key) - 1));
     if (key === 'enter') dispatch('end');
     if (['q', 'w', 'e'].includes(key)) dispatch('target:' + ['q', 'w', 'e'].indexOf(key));
   } else if (['reward', 'shop'].includes(run.screen) && /^[1-3]$/.test(key)) dispatch('offer:' + (Number(key) - 1));

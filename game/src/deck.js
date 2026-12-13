@@ -2,7 +2,7 @@ import cyan from './cards_cyan.js';
 import magenta from './cards_magenta.js';
 import yellow from './cards_yellow.js';
 import black from './cards_black.js';
-import { RULES } from './config.js';
+import { HAND_LIMIT, RULES } from './config.js';
 import { shuffle } from './random.js';
 
 export const cards = [...cyan, ...magenta, ...yellow, ...black];
@@ -16,7 +16,11 @@ export function getCard(id) {
   return id.endsWith('+') ? { ...card, ...card.upgrade, id, name: card.name + ' +' } : card;
 }
 export function drawHand(piles, rng) {
-  while (piles.hand.length < RULES.hand) {
+  drawCards(piles, rng, Math.max(0, RULES.hand - piles.hand.length));
+}
+export function drawCards(piles, rng, count) {
+  const limit = Math.min(HAND_LIMIT, piles.hand.length + count);
+  while (piles.hand.length < limit) {
     if (!piles.draw.length && piles.discard.length) {
       piles.draw = shuffle(piles.discard, rng);
       piles.discard = [];

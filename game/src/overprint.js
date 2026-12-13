@@ -25,12 +25,22 @@ export function applyPlate(intent, ink, strength) {
   return { intent: next, mix: rule };
 }
 
+export function dimIntent(intent, amount) {
+  if (intent.mode !== 'STRIKE' || !amount) return intent;
+  const reduction = intent.kind === 'resist' ? Math.floor(amount / 2) : amount;
+  return { ...intent, value: Math.max(0, intent.value - reduction) };
+}
+
 export function impact(intent) {
   switch (intent.mode) {
     case 'REFLECT': return { foe: intent.value, reflected: intent.value };
     case 'REFLUX': return { heal: intent.value };
     case 'OVERLOAD': return { foe: intent.value };
     case 'ERASE': return {};
-    default: return { player: intent.value };
+    default: return {
+      player: intent.value,
+      hits: intent.kind === 'multi' ? intent.modifier : 1,
+      stock: intent.kind === 'stock' ? intent.modifier : 0,
+    };
   }
 }

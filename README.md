@@ -10,7 +10,7 @@ Overprint Atelier is a canvas roguelike deckbuilder set in a letterpress tower. 
 
 ## Play
 
-Run `node serve.ts` and open `http://localhost:8080`. Choose a connected room on the map. In battle, click an intent or press **Q**, **W**, or **E** to aim at NOW, NEXT, or THEN. Click a card or press **1–5** to spend PRESS and play it. Click **End Turn** or press **Enter** to resolve NOW and advance the queue. Each turn starts with 3 PRESS and up to five cards.
+Run `node serve.ts` and open `http://localhost:8080`. Choose a connected room on the map. In battle, click an intent or press **Q**, **W**, or **E** to aim at NOW, NEXT, or THEN. Click a card or press its number to spend PRESS and play it. Click **End Turn** or press **Enter** to resolve NOW and advance the queue. Each turn starts with 3 PRESS and up to five cards.
 
 Same ink deepens a strike. Different inks add plate value and reduce the LEFT counter. When it reaches zero, the current intent becomes the corresponding rewrite.
 
@@ -20,6 +20,8 @@ Same ink deepens a strike. Different inks add plate value and reduce the LEFT co
 | Magenta + Yellow | REFLUX | Heals you for the intent’s value. |
 | Cyan + Yellow | ERASE | Deletes the intent. |
 | Coloured ink + Black | OVERLOAD | Doubles the intent and fires it at the foe. |
+
+**DRAW** fills your hand up to seven cards. **SURGE** grants extra PRESS for the current turn. **THORNS** retaliates against each hit that gets through your shield this turn. **DIM** reduces the selected intent’s value, with half the listed reduction rounded down against DIM-resistant foes. **STOCK** saves ink across turns for your next plate that can rewrite an intent. Some foes also build stock, increasing the value of their next unrewritten intent.
 
 Visit a drying bench to upgrade a plate or recover HP. Earn tools from elites and bosses, and spend coin at press-shops. The score ledger tallies cards played, each mix, damage reflected, turns, and final deck size.
 

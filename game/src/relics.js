@@ -13,7 +13,23 @@ export const relics = tools.map((name, id) => {
     all: '+' + amount + ' plate on any rewrite.',
   }[type] || '+' + amount + ' plate toward ' + type + '.';
   return { id, name, type, amount, rules };
-});
+}).concat([
+  ['Index Tab', 'draw', 1, 'REFLECT'],
+  ['Collating Fork', 'draw', 1, 'REFLUX'],
+  ['Ratchet Pawl', 'surge', 1, 'OVERLOAD'],
+  ['Drive Belt', 'surge', 1, 'ERASE'],
+  ['Barbed Gripper', 'thorns', 2, 'REFLECT'],
+  ['Serrated Gauge', 'thorns', 2, 'OVERLOAD'],
+  ['Pumice Wheel', 'dim', 2, 'ERASE'],
+  ['Phantom Blanket', 'dim', 2, 'REFLUX'],
+  ['Reserve Jar', 'stock', 1, 'OVERLOAD'],
+  ['Mixing Ladle', 'stock', 1, 'REFLECT'],
+  ['Tint Screen', 'dim', 1, 'REFLECT'],
+  ['Pigment Funnel', 'stock', 2, 'ERASE'],
+].map(([name, verb, boost, mix], index) => ({
+  id: tools.length + index, name, verb, boost, mix, type: 'verb', amount: 1,
+  rules: '+' + boost + ' ' + verb.toUpperCase() + ' and +1 plate toward ' + mix + '.',
+})));
 export function awardRelic(run) {
   const available = relics.filter(relic => !run.relics.includes(relic));
   if (!available.length) return null;
@@ -23,7 +39,10 @@ export function awardRelic(run) {
 }
 export function plateBonus(run, mix, target) {
   if (!MIXES.includes(mix)) return 0;
-  return run.relics.reduce((sum, relic) => sum + (relic.type === mix || relic.type === 'all' || (target > 0 && relic.type === 'future') ? relic.amount : 0), 0);
+  return run.relics.reduce((sum, relic) => sum + (relic.mix === mix || relic.type === mix || relic.type === 'all' || (target > 0 && relic.type === 'future') ? relic.amount : 0), 0);
+}
+export function verbBonus(run, verb) {
+  return run.relics.reduce((sum, relic) => sum + (relic.verb === verb ? relic.boost : 0), 0);
 }
 export function mixBonus(run) {
   for (const relic of run.relics) {

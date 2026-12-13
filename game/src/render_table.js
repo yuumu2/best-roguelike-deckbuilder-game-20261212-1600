@@ -1,6 +1,7 @@
 import { INKS, POSITIONS } from './config.js';
 import { getCard } from './deck.js';
 import { preview } from './battle.js';
+import { intentTotal } from './intents.js';
 import { box, DARK, DISPLAY, hit, LIGHT, line, MUTED, print, raisedBox, rosette } from './render_fx.js';
 
 const mixInk = { REFLECT: '#c6aff2', REFLUX: '#ffaca4', ERASE: '#a9d69a', OVERLOAD: '#e1d2df' };
@@ -58,7 +59,7 @@ export function renderTable(ui, run) {
   box(ctx, 360, 106, 878, 280, '#f9ecd0');
   print(ctx, 380, 140, 'ENEMY IMPOSITION', 15, DARK);
   print(ctx, 380, 163, 'Select NOW, NEXT or THEN to aim a plate.', 14, MUTED);
-  const total = battle.intents.reduce((sum, intent) => sum + intent.value, 0);
+  const total = battle.intents.reduce((sum, intent) => sum + intentTotal(intent), 0);
   print(ctx, 1052, 148, 'INTENT TOTAL', 16, DARK, { align: 'right' });
   print(ctx, 1217, 173, String(total).padStart(2, '0'), 76, DARK, { face: DISPLAY, align: 'right' });
   const selected = getCard(battle.hand[ui.hoverCard] || battle.hand[0] || 'black-2');
@@ -72,7 +73,9 @@ export function renderTable(ui, run) {
     print(ctx, x + 13, 211, POSITIONS[index], 16, LIGHT);
     print(ctx, x + 259, 211, intent.ink, 13, LIGHT, { align: 'right' });
     print(ctx, x + 15, 291, String(intent.value), 62, color, { face: DISPLAY });
-    print(ctx, x + 257, 260, intent.mode, 17, DARK, { align: 'right' });
+    const special = { multi: 'STRIKE ×' + intent.modifier, resist: 'DIM RESIST', stock: 'STOCK +' + intent.modifier };
+    const caption = intent.mode === 'STRIKE' ? special[intent.kind] || intent.mode : intent.mode;
+    print(ctx, x + 257, 260, caption, 17, DARK, { align: 'right' });
     const flips = aimed && result.mix;
     print(ctx, x + 257, 287, flips ? '0 LEFT · FLIPS' : intent.left + ' LEFT', 15, DARK, { align: 'right' });
     line(ctx, x + 13, 312, x + 259, 312, '#aa8d74');
@@ -85,7 +88,7 @@ export function renderTable(ui, run) {
   const shield = selected.effect === 'shield' ? selected.amount : battle.shield;
   box(ctx, 42, 397, 1196, 35, DARK, null);
   if (result.plate && before.mode === 'STRIKE') {
-    const arithmetic = 'PLAN: PRESS ' + before.value + ' + PLATE ' + result.plate + ' = ' + (before.value + result.plate) + ' → ';
+    const arithmetic = 'PLAN: PRESS ' + result.base + ' + PLATE ' + result.plate + ' = ' + (result.base + result.plate) + ' → ';
     const payoff = result.intent.mode + ' ' + result.intent.value;
     const followup = ' · SHIELD ' + shield + ' · ' + before.left + ' LEFT';
     print(ctx, 57, 420, arithmetic, 16, LIGHT);

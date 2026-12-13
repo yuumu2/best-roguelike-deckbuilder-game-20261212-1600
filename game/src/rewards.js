@@ -1,8 +1,8 @@
 import { cards } from './deck.js';
-import { shuffle } from './random.js';
+import { pick, shuffle } from './random.js';
 
 export function draftOffers(rng) {
-  const bends = ['REFLECT', 'REFLUX', 'ERASE', 'OVERLOAD'];
-  return shuffle(bends, rng).slice(0, 3).map(bend =>
-    shuffle(cards.filter(card => card.bend === bend), rng)[0].id);
+  const anchor = pick(cards.filter(card => card.bend), rng);
+  const others = shuffle(cards.filter(card => card !== anchor), rng).slice(0, 2);
+  return shuffle([anchor, ...others], rng).map(card => card.id);
 }
