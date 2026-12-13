@@ -1,79 +1,52 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+import { starter } from './deck.js';
+import first from './foes_act1.js';
+import { startBattle } from './battle.js';
+import { buildMap, connects } from './map.js';
+import { createRun } from './state.js';
+import { relics } from './relics.js';
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+const seed = 2427;
+const cover = ['cyan-1', 'magenta-1', 'yellow-1', 'black-1', 'black-2'];
+const opening = [...cover, ...starter.slice(5)];
+const draft = ['cyan-2', 'magenta-2', 'yellow-2'];
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
-    }
-  }
-  return Infinity;
-}
+export function stagedRun(scene) {
+  const run = createRun(seed, opening, buildMap(seed));
+  run.staged = true;
+  const place = room => {
+    run.room = room;
+    run.route.push(room.id);
+  };
+  place(run.map[0][1]);
+  startBattle(run, first[0]);
+  Object.assign(run.battle, { press: 2, hand: [...cover], draw: opening.slice(5, 11), discard: [opening[11]] });
+  run.ledger.played = 1;
+  if (scene === 1) return run;
+  run.coin += 18;
+  run.ledger = { played: 6, turns: 3, reflected: 9, mixes: { REFLECT: 1, REFLUX: 0, ERASE: 0, OVERLOAD: 1 } };
+  run.screen = 'map';
+  run.relics.push(relics[16]);
+  if (scene === 2) return run;
+  place(run.map[1].find(room => room.type === 'elite'));
+  startBattle(run, first[15]);
+  Object.assign(run.battle, { hp: 0, discard: [...opening.slice(0, 7)], hand: opening.slice(7, 10), draw: opening.slice(10) });
+  run.coin += 30;
+  run.hp = 57;
+  run.relics.push(relics[8]);
+  run.ledger = { played: 13, turns: 7, reflected: 21, mixes: { REFLECT: 2, REFLUX: 1, ERASE: 1, OVERLOAD: 2 } };
+  run.offers = [...draft];
+  run.screen = 'reward';
+  if (scene === 3) return run;
 
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
+  for (const row of run.map.slice(2)) {
+    const connected = row.filter(room => connects(run.room, room));
+    place(connected.find(room => ['battle', 'elite', 'boss'].includes(room.type)) || connected[0]);
   }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
-  }
-  return best;
-}
-
-/**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
-  }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
-  }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+  run.deck.push(...Array.from({ length: 11 }, (_, index) => draft[index % draft.length]));
+  run.relics.push(relics[24], relics[12]);
+  run.hp = 23;
+  run.coin = 184;
+  run.screen = 'victory';
+  run.ledger = { played: 100, turns: 55, reflected: 210, mixes: { REFLECT: 18, REFLUX: 9, ERASE: 8, OVERLOAD: 10 } };
+  return run;
 }
